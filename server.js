@@ -145,6 +145,20 @@ function calendarData(data, today) {
 // tilstanden (data.hevy) - ingen egen databasetabell eller miljøvariabel
 // trengs, siden hver profil kobler til sin egen Hevy-konto fra appen selv.
 
+// Hvor langt tilbake økter hentes: nok til ukesgrafen for muskelgrupper, de
+// siste ~6 månedene og hele inneværende år (grafene i «Trening»-fanen).
+const HEVY_TRAINING_WEEKS = 26;
+
+function hevyHistoryStart(today) {
+  const thisWeek = weekStartStr(today);
+  const candidates = [
+    addDays(thisWeek, -7 * (HEVY_SYNC_WEEKS_BACK - 1)),
+    addDays(thisWeek, -7 * (HEVY_TRAINING_WEEKS - 1)),
+    `${today.slice(0, 4)}-01-01`,
+  ];
+  return candidates.sort()[0];
+}
+
 function defaultHevyState() {
   return {
     apiKey: null,
@@ -183,7 +197,7 @@ async function runHevySync(userId, data) {
   const h = getHevy(data);
   try {
     const today = todayStr();
-    const sinceDate = addDays(weekStartStr(today), -7 * (HEVY_SYNC_WEEKS_BACK - 1));
+    const sinceDate = hevyHistoryStart(today);
 
     const templatesAge = h.templatesFetchedAt ? daysBetween(h.templatesFetchedAt.slice(0, 10), today) : 999;
     if (!h.templatesFetchedAt || templatesAge > HEVY_TEMPLATE_CACHE_DAYS || Object.keys(h.templates || {}).length === 0) {
@@ -200,6 +214,7 @@ async function runHevySync(userId, data) {
     }
 
     h.weeklyLoad = hevy.computeWeeklyLoad(workouts, h.templates, weekStartStr);
+    h.dailyLoad = hevy.computeDailyLoad(workouts);
     h.lastSyncAt = new Date().toISOString();
     h.lastSyncError = null;
   } catch (e) {
@@ -271,6 +286,8 @@ async function publicState(userId, username, theme) {
       lastSyncAt: h.lastSyncAt,
       lastSyncError: h.lastSyncError,
       week: h.weeklyLoad[thisWeekStart] || { totalVolume: 0, muscleGroups: {} },
+      // Løftet vekt (kg) per dag til «Trening»-fanen. null = ikke hentet enda.
+      daily: h.dailyLoad || null,
     },
     penalty,
   };
