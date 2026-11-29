@@ -1,0 +1,242 @@
+/* ==========================================================================
+   «Trening»-fanen (training.js): nivå, nøkkeltall, graf med periodevalg.
+   ========================================================================== */
+
+/* --- Nivå denne uka ---------------------------------------------------------- */
+
+.training-level {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background:
+    radial-gradient(360px 180px at 0% 50%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%),
+    var(--well);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.training-level-emoji {
+  flex-shrink: 0;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.6rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 14%, var(--well));
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 10%, transparent), 0 0 32px -6px var(--accent);
+}
+
+.training-level-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+
+.training-level-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-2);
+}
+
+.training-level-name {
+  font-family: 'Sora', sans-serif;
+  font-size: clamp(1.4rem, 4vw, 2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.training-level-line { color: var(--text); font-size: 0.95rem; font-weight: 600; }
+.training-level-eq { color: var(--muted); font-size: 0.88rem; }
+
+.training-level-next {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.training-level-track {
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  overflow: hidden;
+}
+
+.training-level-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--amber));
+  box-shadow: 0 0 12px -2px var(--accent);
+  transition: width 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* De to øverste nivåene får litt ekstra glød. */
+.training-level[data-tier="5"] .training-level-emoji,
+.training-level[data-tier="6"] .training-level-emoji {
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--amber) 18%, transparent), 0 0 44px -4px var(--amber);
+}
+
+.training-level[data-tier="6"] .training-level-name {
+  background: linear-gradient(90deg, var(--amber), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* --- Nøkkeltall ---------------------------------------------------------------- */
+
+.training-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 22px;
+}
+
+.tstat {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--well);
+  border: 1px solid var(--card-border);
+  min-width: 0;
+}
+
+.tstat-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.tstat-value {
+  font-family: 'Sora', sans-serif;
+  font-size: clamp(1.15rem, 3vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.tstat-sub { font-size: 0.8rem; color: var(--muted); }
+
+/* --- Graf --------------------------------------------------------------------- */
+
+.training-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.training-chart-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.training-chart {
+  position: relative;
+  min-height: 210px;
+}
+
+.training-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.training-svg .grid { stroke: var(--card-border); stroke-width: 1; }
+.training-svg .axis { stroke: var(--hover-tint); stroke-width: 1; }
+.training-svg .tick { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+.training-svg .xlabel { fill: var(--muted); font-size: 11px; }
+.training-svg .xlabel.current { fill: var(--text); font-weight: 700; }
+.training-svg .xlabel.future { opacity: 0.45; }
+.training-svg .value { fill: var(--text); font-size: 12px; font-weight: 800; }
+.training-svg .bar { fill: color-mix(in srgb, var(--accent) 72%, transparent); transition: fill 0.15s ease; }
+.training-svg .bar.current { fill: var(--accent-2); }
+.training-svg .bar-empty { fill: var(--card-border); }
+.training-svg .hit { fill: transparent; cursor: pointer; }
+.training-svg .hit:hover { fill: color-mix(in srgb, var(--text) 5%, transparent); }
+
+.training-tip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 9px 12px;
+  min-width: 150px;
+  max-width: 260px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--raise);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+}
+
+.training-tip strong { color: var(--text); font-size: 0.82rem; }
+.training-tip-kg { font-family: 'Sora', sans-serif; font-size: 1.05rem; font-weight: 800; color: var(--text); }
+
+.training-chart-sum {
+  margin: 10px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+/* --- Tabell ----------------------------------------------------------------------- */
+
+.training-table { margin-top: 16px; }
+
+.training-table summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.training-table summary:hover { color: var(--text); }
+
+.training-table table {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.training-table th,
+.training-table td {
+  padding: 8px 6px;
+  text-align: left;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.training-table th { color: var(--muted); font-weight: 700; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.training-table td:nth-child(2) { white-space: nowrap; font-weight: 700; }
+
+/* --- Hevy-kortet: nivålinje ------------------------------------------------------- */
+
+.hevy-level {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--accent) 10%, var(--well));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+@media (max-width: 640px) {
+  .training-level { padding: 14px; gap: 14px; align-items: flex-start; }
+  .training-level-emoji { width: 56px; height: 56px; font-size: 1.9rem; }
+  .training-stats { grid-template-columns: 1fr; }
+  .training-range-seg { width: 100%; }
+  .training-range-seg .seg-btn { flex: 1; }
+  .training-table td:nth-child(3), .training-table th:nth-child(3) { display: none; }
+}
