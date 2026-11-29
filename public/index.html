@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="motivation.css" />
 <link rel="stylesheet" href="redesign.css" />
 <link rel="stylesheet" href="fx.css" />
+<link rel="stylesheet" href="training.css" />
 </head>
 <body>
   <div class="auth-screen" id="auth-screen">
@@ -105,12 +106,15 @@
       </div>
     </section>
 
-    <nav class="tabbar" id="tabbar" role="tablist">
-      <button type="button" class="tab active" data-tab="today" role="tab">I dag</button>
-      <button type="button" class="tab" data-tab="week" role="tab">Uka</button>
-      <button type="button" class="tab" data-tab="later" role="tab"><span class="tab-long">Planlegg senere</span><span class="tab-short">Senere</span></button>
-      <button type="button" class="tab" data-tab="progress" role="tab">Fremgang</button>
-      <button type="button" class="tab" data-tab="motivation" role="tab"><span class="tab-long">Motivasjon</span><span class="tab-short">Motiv</span></button>
+    <nav class="tabbar" id="tabbar" aria-label="Meny">
+      <div class="tab-list" id="tab-list" role="tablist">
+        <button type="button" class="tab active" data-tab="today" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span class="tab-label">I dag</span></button>
+        <button type="button" class="tab" data-tab="week" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg><span class="tab-label">Uka</span></button>
+        <button type="button" class="tab" data-tab="later" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tab-label">Planlegg senere</span></button>
+        <button type="button" class="tab" data-tab="progress" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span class="tab-label">Fremgang</span></button>
+        <button type="button" class="tab" data-tab="training" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="tab-label">Trening</span></button>
+        <button type="button" class="tab" data-tab="motivation" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.2 2.5 2.5 3 0-3 .5-5.5 0-8z"/></svg><span class="tab-label">Motivasjon</span></button>
+      </div>
     </nav>
 
     <div class="tab-panel" data-panel="today">
@@ -259,6 +263,75 @@
     </div>
 
     <div class="tab-panel" data-panel="progress" hidden>
+
+    <div class="history-layout">
+      <section class="card history-card">
+        <h2>Siste 14 dager</h2>
+        <div class="history-grid" id="history-grid"></div>
+      </section>
+
+      <section class="card weekly-card">
+        <h2>Dager og uker</h2>
+        <p class="hint">Trykk på en uke for å se dagene og sjekklisten din.</p>
+        <div class="week-list" id="week-list"></div>
+        <p class="empty-hint" id="week-list-empty" hidden>Ingen dager registrert enda.</p>
+      </section>
+    </div>
+
+    <section class="card leaderboard-card">
+      <h2>🏆 Leaderboard</h2>
+      <ol class="leaderboard-list" id="leaderboard-list"></ol>
+      <p class="empty-hint" id="leaderboard-empty" hidden>Ingen andre har blitt med enda.</p>
+    </section>
+    </div>
+
+    <div class="tab-panel" data-panel="training" hidden>
+    <section class="card training-card" id="training-card">
+      <h2>Treningsfremgang <span class="date-pill" id="training-range"></span></h2>
+
+      <div id="training-connected">
+        <div class="training-stats">
+          <div class="tstat">
+            <span class="tstat-label">Denne uka</span>
+            <span class="tstat-value" id="tstat-week"></span>
+            <span class="tstat-sub" id="tstat-week-sub"></span>
+          </div>
+          <div class="tstat">
+            <span class="tstat-label">Denne måneden</span>
+            <span class="tstat-value" id="tstat-month"></span>
+            <span class="tstat-sub" id="tstat-month-sub"></span>
+          </div>
+          <div class="tstat">
+            <span class="tstat-label" id="tstat-year-label">I år</span>
+            <span class="tstat-value" id="tstat-year"></span>
+            <span class="tstat-sub" id="tstat-year-sub"></span>
+          </div>
+        </div>
+
+        <div class="training-chart-head">
+          <h3 class="training-chart-title" id="training-chart-title">Løftet vekt (kg)</h3>
+          <div class="seg training-range-seg" id="training-range-seg" role="radiogroup" aria-label="Periode">
+            <button type="button" class="seg-btn" data-range="week" role="radio" aria-checked="false">Uke</button>
+            <button type="button" class="seg-btn" data-range="month" role="radio" aria-checked="false">1 mnd</button>
+            <button type="button" class="seg-btn active" data-range="half" role="radio" aria-checked="true">6 mnd</button>
+            <button type="button" class="seg-btn" data-range="year" role="radio" aria-checked="false" id="training-year-btn">I år</button>
+          </div>
+        </div>
+        <div class="training-chart" id="training-chart"></div>
+        <p class="training-chart-sum" id="training-chart-sum"></p>
+
+        <details class="training-table">
+          <summary>Vis tallene</summary>
+          <table>
+            <thead><tr><th scope="col">Periode</th><th scope="col">Kg løftet</th><th scope="col">Tilsvarer</th></tr></thead>
+            <tbody id="training-table-body"></tbody>
+          </table>
+        </details>
+      </div>
+
+      <p class="empty-hint" id="training-empty" hidden>Koble til Hevy nedenfor, så vises løftet vekt per uke, måned og år her.</p>
+    </section>
+
     <section class="card hevy-card" id="hevy-card">
       <h2>💪 Treningsbelastning <span class="date-pill" id="hevy-week-label">Ikke koblet til</span></h2>
 
@@ -282,26 +355,6 @@
         <div id="hevy-chart" class="hevy-chart"></div>
         <p class="empty-hint" id="hevy-empty" hidden>Ingen økter funnet for denne uken enda.</p>
       </div>
-    </section>
-
-    <div class="history-layout">
-      <section class="card history-card">
-        <h2>Siste 14 dager</h2>
-        <div class="history-grid" id="history-grid"></div>
-      </section>
-
-      <section class="card weekly-card">
-        <h2>Dager og uker</h2>
-        <p class="hint">Trykk på en uke for å se dagene og sjekklisten din.</p>
-        <div class="week-list" id="week-list"></div>
-        <p class="empty-hint" id="week-list-empty" hidden>Ingen dager registrert enda.</p>
-      </section>
-    </div>
-
-    <section class="card leaderboard-card">
-      <h2>🏆 Leaderboard</h2>
-      <ol class="leaderboard-list" id="leaderboard-list"></ol>
-      <p class="empty-hint" id="leaderboard-empty" hidden>Ingen andre har blitt med enda.</p>
     </section>
     </div>
 
@@ -341,6 +394,7 @@
   <script src="app.js"></script>
   <script src="motivation.js"></script>
   <script src="fx.js"></script>
+  <script src="training.js"></script>
   <!-- app.js styrer synlighet av #auth-screen og #app basert på innloggingsstatus -->
   <noscript>Denne appen krever JavaScript.</noscript>
 </body>

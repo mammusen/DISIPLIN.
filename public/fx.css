@@ -444,6 +444,119 @@ body {
   .app-greet { font-size: 1.05rem; }
 }
 
+/* --- Meny: sidemeny på store skjermer, nedtrekksmeny på mindre ------------------ */
+
+.tabbar { display: block; }
+.tab-list { display: flex; flex-direction: column; gap: 4px; }
+
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  text-align: left;
+  font-size: 0.92rem;
+  white-space: nowrap;
+}
+
+.tab-icon,
+.tab-current .tab-icon {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tab .tab-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tab .tab-badge { margin-left: auto; }
+
+.tab-current { display: none; }
+
+@media (min-width: 1100px) {
+  /* Sidemeny i venstre marg; innholdet i kolonnen til høyre. */
+  .app {
+    max-width: 1340px;
+    display: grid;
+    grid-template-columns: 216px minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .app > * { grid-column: 2; }
+
+  .app > .tabbar {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 24px;
+    margin-top: 6px;
+    padding: 10px;
+  }
+
+  .tab.active .tab-icon { filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.35)); }
+}
+
+@media (max-width: 1099px) {
+  /* Én knapp som viser fanen du står på; resten i en nedtrekksliste. */
+  .tabbar { position: sticky; top: 10px; z-index: 8; padding: 5px; }
+
+  .tab-current {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 16px;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Sora', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(180deg, var(--accent-2), var(--accent));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 22px -8px var(--accent);
+  }
+
+  .tab-current .tab-label { flex: 1; text-align: left; }
+
+  .tab-chevron { font-size: 0.9rem; transition: transform 0.2s ease; }
+  .tabbar.open .tab-chevron { transform: rotate(180deg); }
+
+  .tab-current-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--amber);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent);
+  }
+
+  .tab-list {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
+    display: none;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--card-solid);
+    border: 1px solid var(--card-border);
+    box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.95);
+  }
+
+  .tabbar.open .tab-list { display: flex; animation: fx-pop-down 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .tab { padding: 13px 14px; font-size: 0.98rem; }
+}
+
+@keyframes fx-pop-down {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+
 /* --- Rolig bevegelse ------------------------------------------------------------------ */
 
 @media (prefers-reduced-motion: reduce) {

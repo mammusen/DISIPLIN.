@@ -1,6 +1,7 @@
 // Interaktivitet og liv: innloggingsskjerm med glør og klokke, hilsen og
 // nedtelling i toppen, fremdriftsbar for dagen, feiring når du krysser av,
-// et kjæledyr som snakker, lys som følger pekeren og tastatursnarveier.
+// et kjæledyr som snakker, lys som følger pekeren, menyen (sidemeny eller
+// nedtrekk) og tastatursnarveier.
 // Lastes til slutt og bruker state, render, showToast, showTab, WORDS og
 // dayIndex fra app.js og motivation.js. Ingenting her endrer data.
 
@@ -309,6 +310,7 @@
 
   function renderFx() {
     tickGreeting();
+    syncCurrent();
 
     const tasks = state.today.tasks;
     const done = tasks.filter((t) => t.done).length;
@@ -436,15 +438,78 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* Tastatursnarveier: 1-5 bytter fane, N = ny oppgave i dag            */
+  /* Meny: sidemeny på store skjermer, nedtrekksmeny på mindre           */
   /* ------------------------------------------------------------------ */
 
-  const TAB_ORDER = ['today', 'week', 'later', 'progress', 'motivation'];
+  const nav = $('tabbar');
+  const navList = $('tab-list');
+  const current = document.createElement('button');
+  current.type = 'button';
+  current.className = 'tab-current';
+  current.id = 'tab-current';
+  current.setAttribute('aria-expanded', 'false');
+  current.setAttribute('aria-controls', 'tab-list');
+  nav.prepend(current);
+
+  function setMenu(open) {
+    nav.classList.toggle('open', open);
+    current.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  // Knappen viser fanen du står på (og en prikk hvis noe venter i en annen).
+  function syncCurrent() {
+    const active = navList.querySelector('.tab.active') || navList.querySelector('.tab');
+    current.innerHTML = '';
+    const icon = active.querySelector('.tab-icon');
+    if (icon) current.appendChild(icon.cloneNode(true));
+    const label = document.createElement('span');
+    label.className = 'tab-label';
+    label.textContent = active.querySelector('.tab-label').textContent;
+    current.appendChild(label);
+    const waiting = [...navList.querySelectorAll('.tab-badge')].find((b) => !active.contains(b));
+    if (waiting) {
+      const dot = document.createElement('span');
+      dot.className = 'tab-current-dot';
+      dot.title = waiting.title || 'Noe venter i en annen fane';
+      current.appendChild(dot);
+    }
+    const chev = document.createElement('span');
+    chev.className = 'tab-chevron';
+    chev.setAttribute('aria-hidden', 'true');
+    chev.textContent = '▾';
+    current.appendChild(chev);
+    current.setAttribute('aria-label', `Meny – nå: ${label.textContent}`);
+  }
+
+  current.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  document.addEventListener('click', (e) => {
+    if (nav.classList.contains('open') && !nav.contains(e.target)) setMenu(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && nav.classList.contains('open')) {
+      setMenu(false);
+      current.focus();
+    }
+  });
+
+  const showTabBase = showTab;
+  showTab = function showTabWithMenu(name) {
+    showTabBase(name);
+    setMenu(false);
+    syncCurrent();
+  };
+  syncCurrent();
+
+  /* ------------------------------------------------------------------ */
+  /* Tastatursnarveier: 1-6 bytter fane, N = ny oppgave i dag            */
+  /* ------------------------------------------------------------------ */
+
+  const TAB_ORDER = ['today', 'week', 'later', 'progress', 'training', 'motivation'];
   document.addEventListener('keydown', (e) => {
     if ($('app').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     if (t && (t.closest('input, textarea, select') || t.isContentEditable)) return;
-    if (/^[1-5]$/.test(e.key)) {
+    if (/^[1-6]$/.test(e.key)) {
       showTab(TAB_ORDER[Number(e.key) - 1]);
     } else if (e.key === 'n' || e.key === 'N') {
       const input = $('new-today-task-title');
