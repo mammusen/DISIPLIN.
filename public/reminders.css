@@ -1,0 +1,223 @@
+/* ==========================================================================
+   Klokkeslett og varsler (reminders.js)
+   ========================================================================== */
+
+.rm-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* --- Klokkeslett-feltet i skjemaene --------------------------------------- */
+
+.time-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 0 10px;
+  border-radius: 12px;
+  color: var(--muted);
+  background: var(--well);
+  border: 1px solid var(--card-border);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.time-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.time-field.has-value { color: var(--text); border-color: color-mix(in srgb, var(--accent) 55%, var(--card-border)); }
+
+.task-time-input,
+.task-time-edit {
+  font: inherit;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+  color-scheme: dark;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.task-time-input { width: 4.6em; min-height: 44px; padding: 0; }
+
+/* Tomt felt på iPhone er helt blankt - vis en hint-tekst. */
+.time-field:not(.has-value)::after {
+  content: 'kl.';
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.9rem;
+  pointer-events: none;
+  opacity: 0;
+}
+@supports (-webkit-touch-callout: none) {
+  .time-field:not(.has-value)::after { opacity: 1; }
+}
+
+/* --- Klokkeslett i oppgavelistene ----------------------------------------- */
+
+.task-time {
+  flex-shrink: 0;
+  min-width: 3.4em;
+  padding: 4px 9px;
+  border-radius: 8px;
+  font-family: 'Sora', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 16%, var(--well));
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+button.task-time { cursor: pointer; }
+button.task-time:hover { border-color: var(--accent); }
+
+.task-time.soon {
+  color: #fff;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent));
+  border-color: transparent;
+  box-shadow: 0 0 14px -3px var(--accent);
+  animation: rm-soon 1.6s ease-in-out infinite;
+}
+
+.task-time.past { color: var(--muted); background: var(--well); border-color: var(--card-border); }
+.task-item.done .task-time { color: var(--muted); background: none; border-color: var(--card-border); }
+
+@keyframes rm-soon { 50% { box-shadow: 0 0 22px -2px var(--accent); } }
+
+.task-time-edit {
+  flex-shrink: 0;
+  width: 5.6em;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--raise);
+  border: 1px solid var(--accent);
+}
+
+/* Lite klokkeikon for å gi en oppgave klokkeslett. Diskré til du peker på det. */
+.task-time-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  color: var(--muted);
+  background: none;
+  cursor: pointer;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.task-item:hover .task-time-add,
+.task-time-add:focus-visible { opacity: 1; }
+.task-time-add:hover { color: var(--text); background: var(--hover-tint); }
+.task-time-add .rm-icon { width: 16px; height: 16px; }
+
+@media (hover: none) {
+  .task-time-add { opacity: 0.6; }
+}
+
+.cal-item-time { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--accent-2); }
+
+/* --- Varsler: knapp og panel øverst --------------------------------------- */
+
+.notif-wrap { position: relative; }
+
+.notif-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 38px;
+  padding: 0;
+}
+
+.notif-btn .rm-icon { width: 19px; height: 19px; }
+
+.notif-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+  box-shadow: 0 0 0 2px var(--card-solid);
+  opacity: 0;
+}
+
+.notif-btn.on { color: var(--text); border-color: color-mix(in srgb, var(--mint) 50%, var(--card-border)); }
+.notif-btn.on .notif-dot { opacity: 1; background: var(--mint); }
+
+.notif-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: min(320px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--card-solid);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.95);
+  animation: fx-pop-down 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.notif-panel[hidden] { display: none; }
+.notif-panel strong { font-family: 'Sora', sans-serif; font-size: 1rem; }
+.notif-panel p { margin: 0; font-size: 0.88rem; line-height: 1.45; color: var(--muted); }
+.notif-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.notif-actions button { flex: 1; }
+
+/* Mobil: panelet henger under hele knapperaden, ikke under klokka. */
+@media (max-width: 760px) {
+  .topbar-actions { position: relative; }
+  .notif-wrap { position: static; }
+  .notif-panel { right: auto; left: 0; }
+}
+
+/* Nettleserens egen klokkeknapp er overflødig - ikonet til venstre gjør jobben. */
+.task-time-input::-webkit-calendar-picker-indicator,
+.task-time-edit::-webkit-calendar-picker-indicator { display: none; }
+
+/* Smale steder (mobil og kalenderens sidepanel): teksten får hele første
+   rad, klokkeslett og «Legg til» deler andre rad. */
+#add-calendar-task-form { flex-wrap: wrap; }
+#add-calendar-task-form input[type="text"] { flex: 1 1 100%; }
+#add-calendar-task-form .time-field { flex: 1; }
+
+@media (max-width: 560px) {
+  .add-task-form { flex-wrap: wrap; }
+  .add-task-form input[type="text"] { flex: 1 1 100%; }
+  .add-task-form .time-field { flex: 1; }
+  .add-task-form .task-time-input { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .task-time.soon, .notif-panel { animation: none; }
+}
