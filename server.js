@@ -20,6 +20,8 @@ const {
 const { THEME_KEYS } = require('./lib/themes');
 const hevy = require('./lib/hevy');
 const goals = require('./lib/goals');
+const { normalizeTime, extractTime } = require('./lib/tasktime');
+const reminders = require('./lib/reminders');
 
 const HEVY_SYNC_WEEKS_BACK = 8; // hvor mange uker tilbake vi henter/viser belastning for
 const HEVY_TEMPLATE_CACHE_DAYS = 7; // hvor lenge øvelsesbiblioteket caches før det hentes på nytt
@@ -131,6 +133,8 @@ function calendarData(data, today) {
       tasks: day.tasks.map((t) => {
         const out = { id: t.id, title: t.title, done: t.done };
         if (t.goalId) out.goalId = t.goalId;
+        if (t.time) out.time = t.time;
+        if (t.until) out.until = t.until;
         return out;
       }),
       closed: !!day.reflection,
@@ -138,6 +142,26 @@ function calendarData(data, today) {
     };
   }
   return { minMonth: minDate.slice(0, 7), days };
+}
+
+// Oppgaver i dag og fremover der klokkeslettet står i teksten («Trening kl
+// 18») får det flyttet ut til et eget felt, så det kan varsles om. Ukemål
+// røres ikke (teksten deres kommer fra målet).
+function extractTaskTimes(data, today) {
+  let changed = false;
+  for (const [date, day] of Object.entries(data.days)) {
+    if (date < today || day.reflection) continue;
+    for (const t of day.tasks) {
+      if (t.time || t.goalId) continue;
+      const found = extractTime(t.title);
+      if (!found) continue;
+      t.title = found.title;
+      t.time = found.time;
+      if (found.until) t.until = found.until;
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 // --- Hevy-integrasjon -----------------------------------------------------
@@ -234,7 +258,8 @@ async function publicState(userId, username, theme) {
   const penalty = applyInactivityPenalty(data, today);
   // Hverdagsmål legges inn som oppgaver i i går og i dag.
   const goalTasksAdded = goals.ensureGoalTasks(data, today);
-  if (penalty || goalTasksAdded) {
+  const timesExtracted = extractTaskTimes(data, today);
+  if (penalty || goalTasksAdded || timesExtracted) {
     await db.saveState(userId, data);
   }
 
@@ -456,12 +481,29 @@ async function handlePostTask(req, res, user) {
   if (!day.plannedDate) {
     day.plannedDate = todayStr();
   }
-  day.tasks.push({
+  // Klokkeslett: fra eget felt, ellers fra teksten («Trening kl 18»).
+  let time = null;
+  if (body.time != null && body.time !== '') {
+    time = normalizeTime(body.time);
+    if (!time) return sendJson(res, 400, { error: 'Ugyldig klokkeslett' });
+  }
+  let finalTitle = title.trim();
+  let until = null;
+  const found = extractTime(finalTitle);
+  if (found && (!time || found.time === time)) {
+    finalTitle = found.title;
+    time = found.time;
+    until = found.until;
+  }
+  const task = {
     id: crypto.randomUUID(),
-    title: title.trim(),
+    title: finalTitle,
     done: false,
     createdAt: new Date().toISOString(),
-  });
+  };
+  if (time) task.time = time;
+  if (until) task.until = until;
+  day.tasks.push(task);
   await db.saveState(user.id, data);
   sendJson(res, 200, await publicState(user.id, user.username, user.theme));
 }
@@ -473,6 +515,18 @@ async function handlePatchTask(req, res, user, date, taskId) {
   if (!day) return sendJson(res, 404, { error: 'Fant ikke dagen' });
   const task = day.tasks.find((t) => t.id === taskId);
   if (!task) return sendJson(res, 404, { error: 'Fant ikke oppgaven' });
+  if (Object.prototype.hasOwnProperty.call(body, 'time') && !Object.prototype.hasOwnProperty.call(body, 'done')) {
+    // Endre eller fjerne klokkeslettet (tom verdi = fjern).
+    if (day.reflection) return sendJson(res, 400, { error: 'Dagen er avsluttet' });
+    if (date < todayStr()) return sendJson(res, 400, { error: 'Kan ikke endre klokkeslett bakover i tid' });
+    const time = body.time ? normalizeTime(body.time) : null;
+    if (body.time && !time) return sendJson(res, 400, { error: 'Ugyldig klokkeslett' });
+    if (time !== (task.time || null)) delete task.until;
+    if (time) task.time = time;
+    else delete task.time;
+    await db.saveState(user.id, data);
+    return sendJson(res, 200, await publicState(user.id, user.username, user.theme));
+  }
   if (task.goalId) {
     // Ukemål kan bare krysses av for i dag og i går, og gir XP med en gang.
     const today = todayStr();
@@ -711,6 +765,33 @@ async function handleHevyRoutines(req, res, user) {
   }
 }
 
+// --- Push-varsler (krever innlogging) ---------------------------------------
+
+async function handlePushKey(req, res) {
+  const key = reminders.publicKey();
+  if (!key) return sendJson(res, 503, { error: 'Varsler er ikke klare ennå' });
+  sendJson(res, 200, { publicKey: key, leadMinutes: reminders.LEAD_MINUTES });
+}
+
+async function handlePushSubscribe(req, res, user) {
+  const body = await readJsonBody(req);
+  const ok = await reminders.subscribe(user.id, body.subscription);
+  if (!ok) return sendJson(res, 400, { error: 'Ugyldig abonnement' });
+  sendJson(res, 200, { ok: true });
+}
+
+async function handlePushUnsubscribe(req, res, user) {
+  const body = await readJsonBody(req);
+  if (body.endpoint) await reminders.unsubscribe(user.id, String(body.endpoint));
+  sendJson(res, 200, { ok: true });
+}
+
+async function handlePushTest(req, res, user) {
+  const delivered = await reminders.sendTest(user.id);
+  if (!delivered) return sendJson(res, 400, { error: 'Fikk ikke sendt testvarselet. Slå varsler av og på igjen.' });
+  sendJson(res, 200, { ok: true, delivered });
+}
+
 // --- Router -------------------------------------------------------------
 
 const server = http.createServer(async (req, res) => {
@@ -792,6 +873,18 @@ const server = http.createServer(async (req, res) => {
       if (pathname === '/api/hevy/routines' && req.method === 'GET') {
         return await handleHevyRoutines(req, res, user);
       }
+      if (pathname === '/api/push/key' && req.method === 'GET') {
+        return await handlePushKey(req, res);
+      }
+      if (pathname === '/api/push/subscribe' && req.method === 'POST') {
+        return await handlePushSubscribe(req, res, user);
+      }
+      if (pathname === '/api/push/unsubscribe' && req.method === 'POST') {
+        return await handlePushUnsubscribe(req, res, user);
+      }
+      if (pathname === '/api/push/test' && req.method === 'POST') {
+        return await handlePushTest(req, res, user);
+      }
       return sendJson(res, 404, { error: 'Ukjent endepunkt' });
     }
 
@@ -810,6 +903,11 @@ db.ensureReady()
         console.log('Tips: sett SESSION_SECRET i miljøvariabler for at innlogging skal overleve omstart av serveren.');
       }
     });
+    // Push-varsler: nøklene hentes/lages i databasen, så starter timeren.
+    reminders
+      .init()
+      .then(() => reminders.start())
+      .catch((err) => console.error('Klarte ikke å starte påminnelser:', err.message));
   })
   .catch((err) => {
     console.error('Klarte ikke å klargjøre lagring:', err);
