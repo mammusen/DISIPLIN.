@@ -22,6 +22,7 @@ const hevy = require('./lib/hevy');
 const goals = require('./lib/goals');
 const { normalizeTime, extractTime } = require('./lib/tasktime');
 const reminders = require('./lib/reminders');
+const coach = require('./lib/coach');
 
 const HEVY_SYNC_WEEKS_BACK = 8; // hvor mange uker tilbake vi henter/viser belastning for
 const HEVY_TEMPLATE_CACHE_DAYS = 7; // hvor lenge øvelsesbiblioteket caches før det hentes på nytt
@@ -314,6 +315,7 @@ async function publicState(userId, username, theme) {
       // Løftet vekt (kg) per dag til «Trening»-fanen. null = ikke hentet enda.
       daily: h.dailyLoad || null,
     },
+    coach: coach.publicCoach(data, today),
     penalty,
   };
 }
@@ -872,6 +874,9 @@ const server = http.createServer(async (req, res) => {
       }
       if (pathname === '/api/hevy/routines' && req.method === 'GET') {
         return await handleHevyRoutines(req, res, user);
+      }
+      if (pathname.startsWith('/api/coach/')) {
+        if (await coach.handle(req, res, user, pathname, { sendJson, publicState })) return;
       }
       if (pathname === '/api/push/key' && req.method === 'GET') {
         return await handlePushKey(req, res);
