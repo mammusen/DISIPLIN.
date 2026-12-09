@@ -20,6 +20,7 @@
 <link rel="stylesheet" href="fx.css" />
 <link rel="stylesheet" href="training.css" />
 <link rel="stylesheet" href="reminders.css" />
+<link rel="stylesheet" href="coach.css" />
 </head>
 <body>
   <div class="auth-screen" id="auth-screen">
@@ -113,7 +114,7 @@
         <button type="button" class="tab" data-tab="week" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></svg><span class="tab-label">Uka</span></button>
         <button type="button" class="tab" data-tab="later" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span class="tab-label">Planlegg senere</span></button>
         <button type="button" class="tab" data-tab="progress" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg><span class="tab-label">Fremgang</span></button>
-        <button type="button" class="tab" data-tab="training" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg><span class="tab-label">Trening</span></button>
+        <button type="button" class="tab" data-tab="training" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/></svg><span class="tab-label">Coach</span></button>
         <button type="button" class="tab" data-tab="motivation" role="tab"><svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.6 1.2 2.5 2.5 3 0-3 .5-5.5 0-8z"/></svg><span class="tab-label">Motivasjon</span></button>
       </div>
     </nav>
@@ -287,6 +288,86 @@
     </div>
 
     <div class="tab-panel" data-panel="training" hidden>
+    <div class="coach-nav-wrap">
+      <div class="seg coach-nav" id="coach-nav" role="tablist" aria-label="Coach">
+        <button type="button" class="seg-btn active" data-section="food" role="tab">🍽️ Mat</button>
+        <button type="button" class="seg-btn" data-section="training" role="tab">🏋️ Trening</button>
+        <button type="button" class="seg-btn" data-section="progress" role="tab">📸 Progresjon</button>
+      </div>
+    </div>
+
+    <div class="coach-section" data-section="food">
+    <section class="card coach-food-card" id="coach-food-card">
+      <h2>Mat i dag <button type="button" class="date-pill coach-goal-pill" id="coach-goal-pill" title="Endre dagsmål"></button></h2>
+
+      <form class="coach-goals" id="coach-goals" hidden>
+        <label>Kalorier per dag <input type="number" id="coach-goal-kcal" min="800" max="8000" step="50" inputmode="numeric" /></label>
+        <label>Protein per dag (g) <input type="number" id="coach-goal-protein" min="0" max="500" step="5" inputmode="numeric" /></label>
+        <button type="submit" class="primary">Lagre mål</button>
+      </form>
+
+      <div class="coach-stats">
+        <div class="cstat" id="cstat-kcal">
+          <span class="cstat-label">Kalorier</span>
+          <span class="cstat-value"><strong id="coach-kcal">0</strong> <span class="cstat-of">/ <span id="coach-kcal-goal">0</span> kcal</span></span>
+          <div class="cstat-track"><div class="cstat-fill" id="coach-kcal-fill"></div></div>
+          <span class="cstat-sub" id="coach-kcal-left"></span>
+        </div>
+        <div class="cstat" id="cstat-protein">
+          <span class="cstat-label">Protein</span>
+          <span class="cstat-value"><strong id="coach-protein">0</strong> <span class="cstat-of">/ <span id="coach-protein-goal">0</span> g</span></span>
+          <div class="cstat-track"><div class="cstat-fill" id="coach-protein-fill"></div></div>
+          <span class="cstat-sub" id="coach-protein-left"></span>
+        </div>
+      </div>
+
+      <div class="coach-actions">
+        <button type="button" class="primary coach-scan-btn" id="coach-scan-btn">📷 Scan måltid</button>
+        <button type="button" class="ghost" id="coach-manual-btn">＋ Legg inn selv</button>
+        <input type="file" accept="image/*" id="coach-scan-input" hidden />
+      </div>
+      <p class="hint coach-ai-off" id="coach-ai-off" hidden>Skanning er ikke slått på enda. Legg inn <code>GEMINI_API_KEY</code> i Render, så virker knappen. Du kan legge inn måltider selv i mellomtiden.</p>
+
+      <div class="coach-scan" id="coach-scan" hidden>
+        <div class="coach-scan-top">
+          <img class="coach-scan-img" id="coach-scan-img" alt="Bildet av måltidet" />
+          <div class="coach-scan-head">
+            <input type="text" class="coach-scan-name" id="coach-scan-name" maxlength="60" aria-label="Navn på måltidet" />
+            <span class="coach-scan-status" id="coach-scan-status" role="status"></span>
+          </div>
+        </div>
+        <ul class="coach-items" id="coach-items"></ul>
+        <button type="button" class="ghost coach-add-item" id="coach-add-item">＋ Legg til matvare</button>
+        <p class="coach-scan-note" id="coach-scan-note" hidden></p>
+        <div class="coach-hint-row">
+          <input type="text" id="coach-hint" maxlength="200" placeholder="Feil? Beskriv f.eks. «dobbel porsjon, ris under kyllingen»" />
+          <button type="button" class="ghost" id="coach-rescan">Analyser på nytt</button>
+        </div>
+        <div class="coach-scan-foot">
+          <span class="coach-scan-total" id="coach-scan-total"></span>
+          <button type="button" class="ghost" id="coach-scan-cancel">Avbryt</button>
+          <button type="button" class="primary" id="coach-scan-save">Lagre måltid</button>
+        </div>
+      </div>
+
+      <form class="coach-manual" id="coach-manual" hidden>
+        <input type="text" id="coach-manual-name" maxlength="60" placeholder="Hva spiste du?" autocomplete="off" />
+        <label class="coach-num"><input type="number" id="coach-manual-kcal" min="0" max="10000" inputmode="numeric" placeholder="0" /> kcal</label>
+        <label class="coach-num"><input type="number" id="coach-manual-protein" min="0" max="1000" inputmode="decimal" placeholder="0" /> g protein</label>
+        <button type="submit" class="primary">Lagre</button>
+      </form>
+
+      <ul class="coach-meals" id="coach-meals"></ul>
+      <p class="empty-hint" id="coach-meals-empty">Ingen måltider i dag enda. Ta bilde av tallerkenen før du spiser.</p>
+    </section>
+
+    <section class="card coach-week-card">
+      <h2>Siste 7 dager</h2>
+      <div class="coach-week" id="coach-week"></div>
+    </section>
+    </div>
+
+    <div class="coach-section" data-section="training" hidden>
     <section class="card training-card" id="training-card">
       <h2>Treningsfremgang <span class="date-pill" id="training-range"></span></h2>
 
@@ -359,6 +440,57 @@
     </section>
     </div>
 
+    <div class="coach-section" data-section="progress" hidden>
+    <section class="card vault-card" id="vault-card">
+      <h2>Progresjonsbilder <span class="date-pill">🔒 Kryptert</span></h2>
+
+      <div id="vault-setup" hidden>
+        <p class="hint">Bildene krypteres på telefonen med en kode bare du vet, før de lastes opp. Serveren lagrer bare kryptert data, så ingen andre kan se dem.</p>
+        <form class="vault-form" id="vault-setup-form">
+          <input type="password" id="vault-new" placeholder="Velg en kode (minst 6 tegn)" autocomplete="new-password" minlength="6" />
+          <input type="password" id="vault-new2" placeholder="Skriv koden en gang til" autocomplete="new-password" minlength="6" />
+          <label class="vault-remember"><input type="checkbox" id="vault-remember-new" checked /> Husk på denne enheten</label>
+          <p class="vault-warn">Glemmer du koden, kan ingen hente bildene tilbake – heller ikke jeg.</p>
+          <button type="submit" class="primary">Lag kryptert arkiv</button>
+        </form>
+      </div>
+
+      <div id="vault-locked" hidden>
+        <form class="vault-form" id="vault-unlock-form">
+          <input type="password" id="vault-pass" placeholder="Koden til bildearkivet" autocomplete="current-password" />
+          <label class="vault-remember"><input type="checkbox" id="vault-remember" checked /> Husk på denne enheten</label>
+          <button type="submit" class="primary">Lås opp 🔓</button>
+        </form>
+        <button type="button" class="vault-forgot" id="vault-forgot">Glemt koden?</button>
+      </div>
+
+      <div id="vault-open" hidden>
+        <div class="vault-toolbar">
+          <button type="button" class="primary" id="vault-add-btn">＋ Legg til bilde</button>
+          <button type="button" class="ghost" id="vault-compare-btn">Sammenlign</button>
+          <button type="button" class="ghost" id="vault-lock-btn">🔒 Lås</button>
+          <input type="file" accept="image/*" id="vault-file" hidden />
+        </div>
+        <form class="vault-add" id="vault-add-form" hidden>
+          <img class="vault-add-preview" id="vault-add-preview" alt="Forhåndsvisning" />
+          <div class="vault-add-fields">
+            <label>Dato <input type="date" id="vault-add-date" /></label>
+            <label>Vekt (kg, valgfritt) <input type="number" id="vault-add-weight" min="20" max="300" step="0.1" inputmode="decimal" /></label>
+            <label>Notat (valgfritt) <input type="text" id="vault-add-note" maxlength="140" /></label>
+            <div class="vault-add-actions">
+              <button type="button" class="ghost" id="vault-add-cancel">Avbryt</button>
+              <button type="submit" class="primary" id="vault-add-save">Krypter og lagre</button>
+            </div>
+          </div>
+        </form>
+        <p class="hint vault-compare-hint" id="vault-compare-hint" hidden>Velg to bilder å sammenligne.</p>
+        <div class="vault-grid" id="vault-grid"></div>
+        <p class="empty-hint" id="vault-empty" hidden>Ingen bilder enda. Ta det første nå, så har du noe å sammenligne med om noen uker.</p>
+      </div>
+    </section>
+    </div>
+    </div>
+
     <div class="tab-panel" data-panel="motivation" hidden>
     <section class="card motiv-card" id="motiv-card">
       <h2>Mangler motivasjon?</h2>
@@ -397,6 +529,7 @@
   <script src="fx.js"></script>
   <script src="training.js"></script>
   <script src="reminders.js"></script>
+  <script src="coach.js"></script>
   <!-- app.js styrer synlighet av #auth-screen og #app basert på innloggingsstatus -->
   <noscript>Denne appen krever JavaScript.</noscript>
 </body>
